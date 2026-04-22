@@ -1,14 +1,16 @@
 package com.example.biometricos.dominios
 
 data class EntradaBitacora(
+    val _id: String? = null,
     val fecha: String,
     val hora: String,
     val titulo: String,
-    val resumen: String
+    val resumen: String,
+    val kilometros: Double = 0.0,
+    val minutos: Int = 0
 )
 
 
-/* este codigo es provicional para su examen la datos debe ser extraidos desde la base de datos*/
 val listaEntradaEjemplo = listOf(
     EntradaBitacora(
         fecha = "2024-06-01",

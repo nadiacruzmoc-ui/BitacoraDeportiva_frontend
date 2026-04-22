@@ -1,133 +1,165 @@
 package com.example.biometricos.activitys
 
-import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import android.content.Intent
+import android.os.Bundle
+
 import android.widget.Toast
-import androidx.biometric.BiometricManager
+import androidx.activity.compose.setContent
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.example.biometricos.components.ActionButton
-import com.example.biometricos.components.AppTitle
-import com.example.biometricos.components.FinggerprintIcon
+import com.example.biometricos.ui.theme.BiometricosTheme
 
-@Composable
-fun LoginActivity(onAutenticacionExitosa: ()-> Unit) {
+class LoginActivity : FragmentActivity() {
 
-    val context = LocalContext.current
-    val activity =  context as? FragmentActivity
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
-    ){
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            FinggerprintIcon(modifier = Modifier.padding(bottom = 24.dp))
-            AppTitle(text = "Bitacora")
-            Spacer(modifier = Modifier.height(48.dp))
-
-            FinggerprintIcon(size = 120.dp, alpha = 0.6f)
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            ActionButton(
-                onClick = {
-                    if (activity != null) {
-                        LanzarBiometrica(activity, onAutenticacionExitosa)
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Error: No se pudo iniciar la autenticación biométrica",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                },
-                text = "Iniciar sesión",
-                icon = Icons.Default.Fingerprint
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
-            TextButton(onClick = {}) {
-                Text(
-                    text = "Usar pin de dispositivo",
-                    color = MaterialTheme.colorScheme.secondary
-                )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            BiometricosTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background // Fondo oscuro (FondoOscuro)
+                ) {
+                    LoginScreen(onAutenticacionExitosa = {
+                        navegarAHome()
+                    })
+                }
             }
         }
     }
 
+    private fun navegarAHome() {
+        val intent = Intent(this, HomeActivity::class.java)
+        startActivity(intent)
+        finish()
+    }
 
+    fun lanzarBiometrica(onSuccess: () -> Unit) {
+        val executor = ContextCompat.getMainExecutor(this)
+        val biometricPrompt = BiometricPrompt(this, executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    Toast.makeText(applicationContext, "Error: $errString", Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    Toast.makeText(applicationContext, "Huella no reconocida", Toast.LENGTH_SHORT).show()
+                }
+            })
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Autenticación Requerida")
+            .setSubtitle("Identifícate para acceder a tus métricas")
+            .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
+            .build()
+
+        biometricPrompt.authenticate(promptInfo)
+    }
 }
 
-fun LanzarBiometrica(activity: FragmentActivity, onAutenticacionExitosa: () -> Unit){
+@Composable
+fun LoginScreen(onAutenticacionExitosa: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? LoginActivity
 
-    val executor = ContextCompat.getMainExecutor(activity)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // --- ICONO DEPORTIVO ---
+        Icon(
+            imageVector = Icons.Default.Fingerprint,
+            contentDescription = "Huella",
+            modifier = Modifier.size(120.dp),
+            tint = MaterialTheme.colorScheme.primary // Verde Neón
+        )
 
-    val biometricPrompt = BiometricPrompt(activity, executor,
-        object: BiometricPrompt.AuthenticationCallback(){
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                super.onAuthenticationError(errorCode, errString)
-                Toast.makeText(activity, "Error: $errString", Toast.LENGTH_SHORT).show()
+        Spacer(modifier = Modifier.height(30.dp))
+
+        // --- TEXTOS DE BIENVENIDA ---
+        Text(
+            text = "BIENVENIDO",
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.ExtraLight,
+                letterSpacing = 8.sp
+            ),
+            color = Color.White.copy(alpha = 0.8f)
+        )
+
+        Text(
+            text = "ATLETA",
+            style = MaterialTheme.typography.displayMedium.copy(
+                fontWeight = FontWeight.Black
+            ),
+            color = MaterialTheme.colorScheme.primary // Verde Neón
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "TU RENDIMIENTO EMPIEZA AQUÍ",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.Gray,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(60.dp))
+
+        // --- BOTÓN DE INICIO ---
+        Button(
+            onClick = { activity?.lanzarBiometrica { onAutenticacionExitosa() } },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp),
+            shape = RoundedCornerShape(15.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary, // Verde Neón
+                contentColor = Color.Black // Texto negro para contraste
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    "ACCESO A BITÁCORA",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
             }
+        }
 
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                super.onAuthenticationSucceeded(result)
-                Toast.makeText(activity, "Desbloqueo exitoso", Toast.LENGTH_SHORT).show()
-                onAutenticacionExitosa()
-            }
+        Spacer(modifier = Modifier.height(20.dp))
 
-            override fun onAuthenticationFailed() {
-                super.onAuthenticationFailed()
-                Toast.makeText(activity, "Huella no reconocida, intenta de nuevo", Toast.LENGTH_SHORT).show()
-            }
-        })
-
-    val promptInfo= BiometricPrompt.PromptInfo.Builder()
-        .setTitle("Acceso a la bitacora")
-        .setSubtitle("Autenticacion reqeurida")
-        .setDescription("Usa tu huella para acceder a la bitacora")
-        .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
-        .build()
-
-    val biometricManager = BiometricManager.from(activity)
-    if (biometricManager.canAuthenticate(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)== BiometricManager.BIOMETRIC_SUCCESS){
-        biometricPrompt.authenticate(promptInfo)
-    }else{
-        Toast.makeText(activity, "Huella no configurada en el dispositivo", Toast.LENGTH_SHORT).show()
+        Text(
+            text = "SISTEMA SEGURO BIOMÉTRICO",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.3f)
+        )
     }
 }

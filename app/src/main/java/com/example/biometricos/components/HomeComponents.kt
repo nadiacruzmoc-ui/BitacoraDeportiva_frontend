@@ -1,5 +1,7 @@
 package com.example.biometricos.components
 
+import androidx.compose.foundation.background //
+import androidx.compose.foundation.layout.Box //
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,16 +76,8 @@ fun HomeHeaders(
 @Composable
 fun WelcomeCard(
     nombreUsuario: String,
-    modifier: Modifier = Modifier,
-    activityGraphContent: @Composable () -> Unit= {
-        Text(
-            text = "[Gráfico de actividad]",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
+    datos: List<EntradaBitacora>, // Agregamos este parámetro para la gráfica
+    modifier: Modifier = Modifier
 ){
     Card(modifier= modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -106,11 +100,12 @@ fun WelcomeCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
             Spacer(modifier = Modifier.height(16.dp))
-            activityGraphContent()
+
+            // Llamamos a la gráfica aquí mismo
+            GraficaActividad(datos = datos)
         }
     }
 }
-
 
 @Composable
 fun LogEntryCard(
@@ -185,6 +180,40 @@ fun NewEntryFAB(
                 text = "Nueva entrada",
                 style = MaterialTheme.typography.labelMedium
             )
+        }
+    }
+}
+@Composable
+fun GraficaActividad(datos: List<EntradaBitacora>) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp) // Un poco más compacta para que quepa bien en la Card
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        // Tomamos los últimos entrenamientos
+        datos.takeLast(5).forEach { entrenamiento ->
+            // Calculamos la altura proporcional (puedes ajustar el multiplicador)
+            val alturaBarra = (entrenamiento.kilometros * 10).coerceAtMost(100.0).dp
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .width(25.dp)
+                        .height(alturaBarra)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+                        )
+                )
+                Text(
+                    text = "${entrenamiento.kilometros}k",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
